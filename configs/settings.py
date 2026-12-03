@@ -10,7 +10,8 @@ DB_CONFIG = {
 AI_CONFIG = {
     "base_url": "https://api.ranvik.ru/v1",
     "api_key": "",
-    "model":"gpt-5.6-terra"
+    "model":"gpt-5.6-terra",
+    "max_completion_tokens": 64000,
 }
 
 LOG_CONFIG = {

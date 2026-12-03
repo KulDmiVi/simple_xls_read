@@ -26,7 +26,9 @@ def create_response(content):
     try:
         response = client.chat.completions.create(
             model=settings.AI_CONFIG["model"],
-            response_format={"type": "json_object"},
+            max_completion_tokens=settings.AI_CONFIG.get(
+                "max_completion_tokens", 64000
+            ),
             messages=[
                 {
                     "role": "user",
