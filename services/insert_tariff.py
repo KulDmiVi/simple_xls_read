@@ -1,7 +1,9 @@
 import pandas as pd
 import logging
 from tkinter import filedialog
-from db_utils import (
+
+import configs.settings
+from utils.db_utils import (
     insert_tariff,
     get_service_id_by_code,
     get_contract_id_by_number,
@@ -14,7 +16,7 @@ logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s | %(levelname)s | %(message)s',
     handlers=[
-        logging.FileHandler('insert_service.log', encoding='utf-8'),
+        logging.FileHandler(configs.settings.LOG_CONFIG['path'], encoding='utf-8'),
         logging.StreamHandler()
     ]
 )

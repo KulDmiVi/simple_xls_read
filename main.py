@@ -2,16 +2,16 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 # Импортируем необходимые модули
-from transform_csv_tariff import util_transform_disp
+from utils.transform_csv_tariff import util_transform_disp
 
 try:
-    from update_lsimn import util_lsimn_updater, util_mse_service
-    from update_tariff import util_tariff_updater
-    from update_service import util_load_service
-    from insert_tariff import util_tariff_insert
-    from update_mo import util_mo_updater
+    from services.update_lsimn import util_lsimn_updater, util_mse_service
+    from services.update_tariff import util_tariff_updater
+    from services.update_service import util_load_service
+    from services.insert_tariff import util_tariff_insert
+    from services.update_mo import util_mo_updater
 
-    from update_disp import run_disp_updater
+    from services.update_disp import run_disp_updater
 
 except ImportError as e:
     messagebox.showerror("Ошибка импорта", f"Не удалось импортировать модули: {str(e)}")
@@ -114,12 +114,12 @@ frame.pack(fill=tk.BOTH, expand=True)
 ttk.Label(frame, text="Выберите утилиту:").pack(anchor=tk.W, pady=5)
 
 ttk.Radiobutton(frame,
-                text="Вставка тарифов",
+                text="Вставка тарифов(XLS)",
                 variable=var,
                 value=1).pack(anchor=tk.W)
 
 ttk.Radiobutton(frame,
-                text="Загрузка услуг",
+                text="Загрузка услуг(CSV)",
                 variable=var,
                 value=2).pack(anchor=tk.W)
 

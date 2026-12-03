@@ -4,14 +4,14 @@ from contextlib import contextmanager
 from time import sleep
 
 import mysql.connector
-from mysql.connector.locales.eng import client_error
-from mysql.connector.plugins import mysql_native_password
-import pandas as pd
+# from mysql.connector.locales.eng import client_error
+# from mysql.connector.plugins import mysql_native_password
+# import pandas as pd
 
 
 # Загрузка конфигурации из файла
 def load_config_from_file():
-    config_path = 'db_config.json'
+    config_path = '../configs/db_config.json'
     if not os.path.exists(config_path):
         raise FileNotFoundError("Конфигурационный файл отсутствует")
     try:

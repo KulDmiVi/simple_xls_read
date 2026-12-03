@@ -4,8 +4,7 @@ from datetime import datetime, timedelta
 from tkinter import ttk, filedialog
 from tkcalendar import DateEntry
 
-from csv_reader import read_csv_file
-from db_utils import get_contracts, get_events_type_by_contract, get_tariff, get_event_tariff, update_tariff, \
+from utils.db_utils import get_contracts, get_events_type_by_contract, get_event_tariff, update_tariff, \
     get_columns, copy_row, update_new_row
 
 # Глобальные переменные для хранения данных и виджетов

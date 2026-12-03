@@ -1,13 +1,11 @@
 import tkinter
-from tkinter import filedialog, Tk, messagebox, TOP, LEFT, RIGHT, END
-from tkinter import ttk, scrolledtext
+from tkinter import filedialog, messagebox, TOP, RIGHT, END
+from tkinter import ttk
 import pandas as pd
 
-from preview_utils import DataPreview
+from utils.preview_utils import DataPreview
 
-from db_utils import (
-    get_contract_tariff,
-    update_value_price,
+from utils.db_utils import (
     get_contracts
 )
 

@@ -1,5 +1,5 @@
-from csv_reader import read_csv_file
-from db_utils import (
+from utils.csv_reader import read_csv_file
+from utils.db_utils import (
     insert_lsimn,
     get_lsimn,
     get_mse_service,
