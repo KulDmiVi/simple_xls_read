@@ -1,31 +1,13 @@
-import json
-import os
 from contextlib import contextmanager
 from time import sleep
 
 import mysql.connector
-# from mysql.connector.locales.eng import client_error
-# from mysql.connector.plugins import mysql_native_password
-# import pandas as pd
 
 
-# Загрузка конфигурации из файла
-def load_config_from_file():
-    config_path = '../configs/db_config.json'
-    if not os.path.exists(config_path):
-        raise FileNotFoundError("Конфигурационный файл отсутствует")
-    try:
-        with open(config_path, 'r') as config_file:
-            return json.load(config_file)
-    except json.JSONDecodeError:
-        raise ValueError("Неверный формат конфигурационного файла")
+from configs import settings
 
-
-# Инициализация конфигурации
-try:
-    DB_CONFIG = load_config_from_file()
-except (FileNotFoundError, ValueError) as e:
-    print(e)
+# Инициализация конфигурации из configs/settings.py
+DB_CONFIG = settings.DB_CONFIG
 
 
 @contextmanager
@@ -37,7 +19,7 @@ def get_db_connection():
             user=DB_CONFIG['user'],
             password=DB_CONFIG['password'],
             host=DB_CONFIG['host'],
-            port=DB_CONFIG['port'],
+            port=DB_CONFIG.get('port', 3306),
             database=DB_CONFIG['database'],
             connection_timeout=30
         )
@@ -50,7 +32,7 @@ def get_db_connection():
             user=DB_CONFIG['user'],
             password=DB_CONFIG['password'],
             host=DB_CONFIG['host'],
-            port=DB_CONFIG['port'],
+            port=DB_CONFIG.get('port', 3306),
             database=DB_CONFIG['database'],
             connection_timeout=30
         )
@@ -408,9 +390,8 @@ def copy_row(table, columns_str, id):
 def insert_service(data):
     """Вставка учлуги"""
     query = f"""
-       INSERT INTO rbService (code, name, adultUetDoctor, childUetDoctor)
-       VALUES ('{data['code']}', '{data['name']}', {data['uet_v']}, {data['uet_d']})
-
+       INSERT INTO rbService (code, name)
+       VALUES ('{data['code']}', '{data['name']}')
     """
     return change_data(query)
 

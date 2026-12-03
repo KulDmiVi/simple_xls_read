@@ -2,10 +2,8 @@ import json
 from pathlib import Path
 
 from configs import settings
-from services.update_tariff import clear_df
 from utils.ai_request import create_response
-from utils.file_reader import extract_odt_services, extract_text
-from utils.csv_reader import read_csv_file
+from utils.file_reader import extract_text
 from utils.db_utils import (
     get_service_id_by_code,
     update_service,

@@ -5,7 +5,7 @@ from tkinter import messagebox, ttk
 from utils.transform_csv_tariff import util_transform_disp
 
 try:
-    from services.update_lsimn import util_lsimn_updater, util_mse_service
+    from services.update_lsimn import util_mse_service
     from services.update_tariff import util_tariff_updater
     from services.update_service import util_load_service
     from services.insert_tariff import util_tariff_insert

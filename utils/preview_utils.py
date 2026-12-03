@@ -1,5 +1,5 @@
 import tkinter
-from tkinter import ttk, Tk, messagebox, Frame, Button, Entry
+from tkinter import ttk, messagebox, Frame, Button, Entry
 
 
 class DataPreview:
