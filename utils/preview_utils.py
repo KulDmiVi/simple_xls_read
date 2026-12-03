@@ -79,6 +79,8 @@ class DataPreview:
         """
         try:
             self.df.to_csv('test.csv', index=False, sep=';',)
+            logger.info("Данные сохранены в файл test.csv, строк: %d", len(self.df))
             messagebox.showinfo("Успех", "Файл успешно сохранен!")
         except Exception as e:
+            logger.exception("Ошибка при сохранении файла test.csv")
             messagebox.showerror("Ошибка", f"Произошла ошибка при сохранении файла: {str(e)}")

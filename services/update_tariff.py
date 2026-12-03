@@ -4,10 +4,13 @@ from tkinter import ttk
 import pandas as pd
 
 from utils.preview_utils import DataPreview
+from utils.logging_utils import get_logger
 
 from utils.db_utils import (
     get_contracts
 )
+
+logger = get_logger(__name__)
 
 
 def read_xls_file():
@@ -19,8 +22,11 @@ def read_xls_file():
     """
     filepath = filedialog.askopenfilename(filetypes=[("Excel files", "*.xls *.xlsx")])
     if not filepath:
+        logger.warning("Файл Excel не выбран")
         return None
+    logger.info("Чтение Excel-файла: %s", filepath)
     df = pd.read_excel(filepath, header=7, index_col=None)
+    logger.info("Файл %s прочитан, строк: %d", filepath, len(df))
     return df
 
 
@@ -47,13 +53,16 @@ def select_contracts(tk_root):
     }
 
     contracts = get_contracts(contract_filter)
+    logger.info("Найдено договоров: %d", len(contracts) if contracts else 0)
 
     try:
         if not contracts:
+            logger.warning("Договоры по фильтру не найдены: %s", contract_filter)
             messagebox.showinfo("Информация", "Договоры не найдены")
             return
         show_contracts_dialog(contracts, tk_root)
     except Exception as e:
+        logger.exception("Ошибка при отображении договоров")
         messagebox.showerror("Ошибка", f"Произошла ошибка: {str(e)}")
 
 
@@ -101,10 +110,14 @@ def show_contracts_dialog(contracts, tk_root):
 def util_tariff_updater(tk_root):
     """Утилита обновление тарифов"""
 
+    logger.info("Запуск обновления тарифов")
     xls_df = read_xls_file()
     if xls_df is not None:
         xls_df = clear_df(xls_df)
+        logger.info("Данные после очистки, строк: %d", len(xls_df))
         DataPreview(xls_df, tk_root)
+    else:
+        logger.info("Обновление тарифов отменено: файл не выбран")
 
     # select_contracts(tk_root)
 

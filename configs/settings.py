@@ -1,10 +1,11 @@
 """Файл настроек приложения."""
 
 DB_CONFIG = {
+    "host": "127.0.0.1",
+    "port": 3307,
+    "database": "s11",
     "user": "dbuser",
     "password": "dbpassword",
-    "host": "127.0.0.1",
-    "database": "mes",
 }
 
 AI_CONFIG = {

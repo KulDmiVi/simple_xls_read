@@ -6,6 +6,9 @@ from tkcalendar import DateEntry
 
 from utils.db_utils import get_contracts, get_events_type_by_contract, get_event_tariff, update_tariff, \
     get_columns, copy_row, update_new_row
+from utils.logging_utils import get_logger
+
+logger = get_logger(__name__)
 
 # Глобальные переменные для хранения данных и виджетов
 contract_filter = {
@@ -56,7 +59,7 @@ def export_data(csv_path):
         csv_path (str): путь к CSV‑файлу для обработки.
     """
     global contract_combo, event_combo, beg_date, file_path_var
-    print(f"Начинаем экспорт из: {csv_path}")
+    logger.info("Запуск экспорта тарифов диспансеризации из: %s", csv_path)
     contract_id = contracts_map[contract_combo.get()]
     event_id = events_map[event_combo.get()]
     date_str = beg_date.get()
@@ -91,9 +94,9 @@ def export_data(csv_path):
             if result:
                 update_tariff(result[0][0], iso_end_date)
                 new_id = copy_row('Contract_Tariff', columns_str, result[0][0])
-                print(new_id)
+                logger.debug("Создана копия тарифа, новый id: %s", new_id)
                 update_new_row(new_id, iso_beg_date, price)
-    print("Экспорт завершён!!!")
+    logger.info("Экспорт тарифов диспансеризации завершён")
 
 
 def choose_csv_file(parent_window):
@@ -112,9 +115,9 @@ def choose_csv_file(parent_window):
         parent=parent_window
     )
     if not filepath:
-        print("Файл не выбран.")
+        logger.warning("Файл CSV не выбран.")
         return None
-
+    logger.info("Выбран CSV-файл: %s", filepath)
     return filepath
 
 
@@ -145,13 +148,13 @@ def create_file_selection_widget(parent):
 
     def on_choose():
         filepath = choose_csv_file(parent)
-        print(f"Получен путь: {filepath}")
+        logger.debug("Получен путь: %s", filepath)
         if filepath:
             file_entry.config(state='normal')
             file_path_var.set(filepath)
             file_entry.update_idletasks()
             file_entry.config(state='readonly')
-            print(f"Путь установлен: {file_path_var.get()}")
+            logger.info("Путь к CSV-файлу установлен: %s", file_path_var.get())
 
     choose_btn = tk.Button(file_frame, text="Обзор...", command=on_choose)
     choose_btn.pack(side='left')

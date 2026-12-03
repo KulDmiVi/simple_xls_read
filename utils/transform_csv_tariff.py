@@ -3,11 +3,17 @@ import os
 import re
 from tkinter import filedialog
 
+from utils.logging_utils import get_logger
+
+logger = get_logger(__name__)
+
 
 def util_transform_disp():
     filepath = filedialog.askopenfilename(filetypes=[("CSV files", "*.csv")])
     if not filepath:
+        logger.warning("Файл CSV не выбран")
         return None
+    logger.info("Запуск преобразования CSV-файла: %s", filepath)
     output_filepath = generate_output_path(filepath)
     parse_and_transform_csv(filepath, output_filepath)
 
@@ -45,20 +51,20 @@ def parse_and_transform_csv(input_file, output_file):
         next(csv_reader, None)
         for line_num, row in enumerate(csv_reader, 2):
             if not row or len(row) < 4:
-                print(f"Строка {line_num}: пропущена (недостаточно полей): {row}")
+                logger.warning("Строка %d: пропущена (недостаточно полей): %s", line_num, row)
                 continue
 
             ages_part = row[0]
             ages = re.findall(r'\b\d+\b', ages_part)
             if not ages:
-                print(f"Строка {line_num}: не найдены возрасты: {ages_part}")
+                logger.warning("Строка %d: не найдены возрасты: %s", line_num, ages_part)
                 continue
             ages = [int(age) for age in ages]
 
             try:
                 values = [float(field) for field in row[1:4]]
             except ValueError as e:
-                print(f"Строка {line_num}: ошибка преобразования значений: {e}")
+                logger.warning("Строка %d: ошибка преобразования значений: %s", line_num, e)
                 continue
             for age in ages:
                 transformed_data.append({
@@ -74,5 +80,5 @@ def parse_and_transform_csv(input_file, output_file):
         writer.writeheader()
         writer.writerows(transformed_data)
 
-    print(f"Обработано {len(transformed_data)} строк. Сохранено в {output_file}")
+    logger.info("Обработано %d строк. Сохранено в %s", len(transformed_data), output_file)
 

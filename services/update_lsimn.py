@@ -9,27 +9,34 @@ from utils.db_utils import (
     get_mse_update_record,
     update_service_indification
 )
+from utils.logging_utils import get_logger
+
+logger = get_logger(__name__)
 
 
 def util_lsimn_updater():
     keys = ('ID', 'NAME_TRADE', 'STANDARD_INN', 'NORMALIZED_DOSAGE', 'CODE_ATC', 'NAME_ATC')
     csv_data = read_csv_file(keys)
+    logger.info("Обновление справочника ЛСИМН, строк: %d", len(csv_data))
+    inserted = 0
     for row in csv_data:
         base_data = get_lsimn(row)
         if not base_data:
             insert_lsimn(row)
+            inserted += 1
+    logger.info("Обновление справочника ЛСИМН завершено, добавлено строк: %d", inserted)
 
 
 def update_reference_book_mse(row):
     base_data = get_mse_service(row)
     if not base_data:
-        print(row)
+        logger.info("Запись МСЭ не найдена: %s", row)
     else:
-        print(row['ID'])
+        logger.info("Обновление записи МСЭ: %s", row['ID'])
         for table_row in base_data:
             if str(table_row[1]) != row['ID']:
                 update_mse_service(table_row[0], row)
-                print(row)
+                logger.info("Обновлена запись МСЭ: %s", row)
 
 
 def check_service_indentification_update(row, white_list):
@@ -55,20 +62,22 @@ def check_service_indentification_update(row, white_list):
 def util_mse_service():
     keys = ('ID', 'CATEGORY_ICD10', 'NMU_CODE', 'DESCRIPTION', 'BASIC_ADDITIONAL', 'SECTION', 'FLC_REMD')
     csv_data = read_csv_file(keys)
+    logger.info("Обновление услуг МСЭ, строк: %d", len(csv_data))
     update_data = []
     white_list = []
     for row in csv_data:
-        print(f"Read row ID: {row['ID']}")
+        logger.debug("Прочитана строка МСЭ ID: %s", row['ID'])
         update = check_service_indentification_update(row, white_list)
         if update:
             update_data.append(row)
 
     if update_data:
         for data in update_data:
-            record_id = get_mse_update_record(white_list, data['NMU_CODE'] )
+            record_id = get_mse_update_record(white_list, data['NMU_CODE'])
             if record_id:
-                print(f"update: {data['ID']}")
+                logger.info("Обновление идентификации МСЭ: %s", data['ID'])
                 white_list.append(record_id[0][0])
-                update_service_indification(record_id[0][0], data['ID'],  data['BASIC_ADDITIONAL'])
+                update_service_indification(record_id[0][0], data['ID'], data['BASIC_ADDITIONAL'])
             else:
-                print(f"Not updated: {data['ID']}")
+                logger.warning("Не найдена запись для обновления МСЭ: %s", data['ID'])
+    logger.info("Обновление услуг МСЭ завершено, обновлено записей: %d", len(update_data))

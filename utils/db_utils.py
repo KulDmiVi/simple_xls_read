@@ -5,9 +5,12 @@ import mysql.connector
 
 
 from configs import settings
+from utils.logging_utils import get_logger
 
 # Инициализация конфигурации из configs/settings.py
 DB_CONFIG = settings.DB_CONFIG
+
+logger = get_logger(__name__)
 
 
 @contextmanager
@@ -26,7 +29,7 @@ def get_db_connection():
         yield cnx
     except mysql.connector.Error as e:
 
-        print(f"Ошибка подключения к БД: {e}")
+        logger.error("Ошибка подключения к БД: %s", e)
         sleep(10)
         cnx = mysql.connector.connect(
             user=DB_CONFIG['user'],
@@ -55,7 +58,7 @@ def get_records(query):
             cursor.close()
             return data
         except mysql.connector.Error as e:
-            print(f"Ошибка выполнения запроса: {e}")
+            logger.error("Ошибка выполнения запроса: %s", e)
 
 
 def get_info(query):
@@ -68,7 +71,7 @@ def get_info(query):
             cursor.close()
             return data
         except mysql.connector.Error as e:
-            print(f"Ошибка выполнения запроса: {e}")
+            logger.error("Ошибка выполнения запроса: %s", e)
 
 
 def change_data(query):
@@ -81,7 +84,7 @@ def change_data(query):
             cursor.close()
             return data
         except mysql.connector.Error as e:
-            print(f"Ошибка выполнения запроса: {e}")
+            logger.error("Ошибка выполнения запроса: %s", e)
 
 
 def insert_and_get_id(query):
@@ -94,7 +97,7 @@ def insert_and_get_id(query):
             cursor.close()
             return inserted_id
         except mysql.connector.Error as e:
-            print(f"Ошибка выполнения запроса: {e}")
+            logger.error("Ошибка выполнения запроса: %s", e)
 
 
 def update_service(service_id, data):

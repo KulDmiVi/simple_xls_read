@@ -1,8 +1,6 @@
 import pandas as pd
-import logging
 from tkinter import filedialog
 
-import configs.settings
 from utils.db_utils import (
     insert_tariff,
     get_service_id_by_code,
@@ -11,17 +9,9 @@ from utils.db_utils import (
     get_tariff,
     update_tariff
 )
+from utils.logging_utils import get_logger
 
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s | %(levelname)s | %(message)s',
-    handlers=[
-        logging.FileHandler(configs.settings.LOG_CONFIG['path'], encoding='utf-8'),
-        logging.StreamHandler()
-    ]
-)
-
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # Прайс услуги
 EXCEL_CONFIG = {

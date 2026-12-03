@@ -6,13 +6,11 @@ from utils.ai_request import create_response
 from utils.file_reader import extract_text
 from utils.db_utils import (
     get_service_id_by_code,
-    update_service,
     insert_service,
 )
+from utils.logging_utils import get_logger
 
-
-
-
+logger = get_logger(__name__)
 
 
 def check_service(row):
@@ -25,12 +23,10 @@ def check_service(row):
 
 
 def read_data():
-    """Читает услуги из файла и возвращает список словарей code/name/price.
-
-    Для ODT таблица парсится детерминированно, без участия AI. Остальные
-    форматы извлекаются в текст и разбираются моделью.
+    """Читает услуги из файла и возвращает список словарей code/name.
     """
     path = Path(settings.DATA_CONFIG['service_file_path'])
+    logger.info("Чтение услуг из файла: %s", path)
     prompt = (
         "Верни ВСЕ строки таблицы в виде JSON-массива объектов вида "
         '[{"code":"...","name":"..."}]. Только JSON, без markdown и комментариев.'
@@ -38,12 +34,18 @@ def read_data():
     file_text = extract_text(path)
     response = create_response(f"{prompt}\n\nДанные файла:\n{file_text}")
 
-    data = json.loads(response)
+    try:
+        data = json.loads(response)
+    except json.JSONDecodeError:
+        logger.exception("AI вернул ответ, который не удалось разобрать как JSON")
+        raise
+
     if isinstance(data, dict):
         data = next(
             (value for value in data.values() if isinstance(value, list)),
             [],
         )
+    logger.info("Получено услуг из файла: %d", len(data))
     return data
 
 
@@ -55,16 +57,22 @@ def clean_code(param):
 
 
 def update_service_process(services):
+    inserted = 0
     for service in services:
         service['code']=clean_code(service['code'])
         service_id = check_service(service)
         if not service_id:
             insert_service(service)
+            inserted += 1
+            logger.debug("Добавлена услуга с кодом: %s", service['code'])
+    logger.info("Обработано услуг: %d, добавлено новых: %d", len(services), inserted)
 
 
 
 def util_load_service():
     """Загружает услуги из CSV-файла: обновляет существующие и добавляет новые."""
+    logger.info("Запуск загрузки услуг")
     data = read_data()
     update_service_process(data)
+    logger.info("Загрузка услуг завершена")
 
