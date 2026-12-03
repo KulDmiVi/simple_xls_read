@@ -1,8 +1,7 @@
-from csv_reader import read_csv_file
-from db_utils import (
+from utils.csv_reader import read_csv_file
+from utils.db_utils import (
     get_organisation_info_by_rekviz,
     insert_organisation,
-    update_organisation,
     get_system_id_by_urn,
     get_organization_indentification,
     insert_organization_indentification
@@ -25,7 +24,7 @@ def util_mo_updater():
     system_data = get_system_id_by_urn('urn:oid:1.2.643.5.1.13.2.1.1.178')
     system_id = system_data[0]
     moDeptName = 'Органы исполнительной власти субъектов Российской Федерации, осуществляющие функции в области здравоохранения'
-    with open('load_org.log', 'a', encoding='utf8') as log_file:
+    with open('../logs/load_org.log', 'a', encoding='utf8') as log_file:
         if not system_id:
             msg = f"Не найден идентификатор urn:oid:1.2.643.5.1.13.2.1.1.178\n"
             print(msg)
