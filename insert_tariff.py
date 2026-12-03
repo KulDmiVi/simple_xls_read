@@ -23,33 +23,22 @@ logger = logging.getLogger(__name__)
 
 # Прайс услуги
 EXCEL_CONFIG = {
-    'header_rows': 8,
+    'header_rows': 1,
     'columns': {
-        'service_code': 1,  # Код услуги
-        'service_name': 2,  # Название услуги
-        'service_price': 3  # Цена
+        'service_code': 0,  # Код услуги
+        'service_name': 1,  # Название услуги
+        'service_price': 2  # Цена
     },
 }
 
-
-# Прайс лаборатория
-# EXCEL_CONFIG = {
-#     'header_rows': 11,
-#     'columns': {
-#         'service_code': 0,  # Код услуги
-#         'service_name': 1,  # Название услуги
-#         'service_price': 2  # Цена
-#     },
-# }
-
 PROCESS_CONFIG = {
-    'contract_number': 'ГАЙДЕ',
-    'contract_grouping': 'Организации',
-    'contract_resolution': '2025',
+    'contract_number': '.Платные_2026',
+    'contract_grouping': 'Услуги',
+    'contract_resolution': '2026',
     'unit_code': '28',
     'tariff_type': 2,  # action_as_count
-    'beg_date': '2025-12-14',
-    'end_date': '2025-12-13'
+    'beg_date': '2026-02-01',  # дата начала нового тарифа
+    'end_date': '2026-01-31'   # дата закрытия тарифа
 }
 
 

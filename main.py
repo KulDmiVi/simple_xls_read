@@ -137,6 +137,7 @@ ttk.Radiobutton(frame,
                 text="Обновление справочника организаций",
                 variable=var,
                 value=5).pack(anchor=tk.W)
+
 ttk.Radiobutton(frame,
                 text="Вставка тарифов диспансеризации",
                 variable=var,
@@ -146,7 +147,6 @@ ttk.Radiobutton(frame,
                 text="Преобразования файла тарифов по диспансеризации",
                 variable=var,
                 value=7).pack(anchor=tk.W)
-
 
 
 
