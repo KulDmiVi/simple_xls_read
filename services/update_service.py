@@ -9,13 +9,14 @@ from utils.db_utils import (
     insert_service,
 )
 from utils.logging_utils import get_logger
+from utils.preview_utils import ServicePreview
 
 logger = get_logger(__name__)
 
 
-def check_service(row):
+def check_service(service):
     """Возвращает id услуги по её коду или None, если услуга не найдена."""
-    services = get_service_id_by_code(row['code'])
+    services = get_service_id_by_code(service['code'])
     if services:
         return services[0][0]
     else:
@@ -56,10 +57,9 @@ def clean_code(param):
     return "".join(str(param).split())
 
 
-def update_service_process(services):
+def insert_service_process(services):
     inserted = 0
     for service in services:
-        service['code']=clean_code(service['code'])
         service_id = check_service(service)
         if not service_id:
             insert_service(service)
@@ -69,10 +69,16 @@ def update_service_process(services):
 
 
 
-def util_load_service():
+def util_load_service(tk_root):
     """Загружает услуги из CSV-файла: обновляет существующие и добавляет новые."""
     logger.info("Запуск загрузки услуг")
     data = read_data()
-    update_service_process(data)
+    for service in data:
+        service['code'] = clean_code(service.get('code'))
+    preview = ServicePreview(data, tk_root)
+    if not preview.confirmed:
+        logger.info("Загрузка услуг отменена пользователем")
+        return
+    insert_service_process(data)
     logger.info("Загрузка услуг завершена")
 

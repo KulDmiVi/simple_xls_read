@@ -39,7 +39,7 @@ def run_tariff_insert():
 def run_load_service():
     """Запуск загрузки услуг"""
     try:
-        util_load_service()
+        util_load_service(root)
         messagebox.showinfo("Успех", "Загрузка услуг выполнена успешно")
     except Exception as e:
         messagebox.showerror("Ошибка", f"Произошла ошибка при загрузке услуг: {str(e)}")

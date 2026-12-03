@@ -1,6 +1,10 @@
 import tkinter
 from tkinter import ttk, messagebox, Frame, Button, Entry
 
+from utils.logging_utils import get_logger
+
+logger = get_logger(__name__)
+
 
 class DataPreview:
     def __init__(self, df, tk_root):
@@ -84,3 +88,53 @@ class DataPreview:
         except Exception as e:
             logger.exception("Ошибка при сохранении файла test.csv")
             messagebox.showerror("Ошибка", f"Произошла ошибка при сохранении файла: {str(e)}")
+
+class ServicePreview:
+    """Окно предпросмотра списка услуг перед вставкой в базу."""
+
+    def __init__(self, services, tk_root):
+        self.services = services
+        self.confirmed = False
+
+        self.preview_window = tkinter.Toplevel(tk_root)
+        self.preview_window.title("Предварительный просмотр услуг")
+        self.preview_window.geometry("700x500")
+
+        frame = Frame(self.preview_window)
+        frame.pack(fill="both", expand=True, padx=10, pady=10)
+
+        self.table = ttk.Treeview(frame, columns=("code", "name"), show="headings")
+        self.table.heading("code", text="Код")
+        self.table.heading("name", text="Наименование")
+        self.table.column("code", width=150, anchor="w")
+        self.table.column("name", width=450, anchor="w")
+        self.table.pack(side="left", fill="both", expand=True)
+
+        scrollbar = ttk.Scrollbar(frame, orient="vertical", command=self.table.yview)
+        scrollbar.pack(side="right", fill="y")
+        self.table.config(yscrollcommand=scrollbar.set)
+
+        for service in self.services:
+            self.table.insert(
+                "", "end",
+                values=(service.get("code", ""), service.get("name", ""))
+            )
+
+        buttons = Frame(self.preview_window)
+        buttons.pack(pady=10)
+        Button(buttons, text="Подтвердить", command=self.confirm).pack(side="left", padx=5)
+        Button(buttons, text="Отмена", command=self.cancel).pack(side="left", padx=5)
+
+        self.preview_window.protocol("WM_DELETE_WINDOW", self.cancel)
+        self.preview_window.transient(tk_root)
+        self.preview_window.grab_set()
+        self.preview_window.wait_window()
+
+    def confirm(self):
+        self.confirmed = True
+        self.preview_window.destroy()
+
+    def cancel(self):
+        self.confirmed = False
+        self.preview_window.destroy()
+
