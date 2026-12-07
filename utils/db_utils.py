@@ -313,8 +313,8 @@ def get_tariff(data):
             Contract_Tariff.deleted = 0 AND 
             Contract_Tariff.master_id = {data['contract_id']} AND
             Contract_Tariff.service_id = {data['service_id']} AND
-            (Contract_Tariff.begDate < {data['date']} OR Contract_Tariff.begDate IS Null) AND
-            (Contract_Tariff.endDate > {data['date']} OR Contract_Tariff.endDate IS Null)
+            (Contract_Tariff.begDate < '{data['date']}' OR Contract_Tariff.begDate IS Null) AND
+            (Contract_Tariff.endDate > '{data['date']}' OR Contract_Tariff.endDate IS Null)
     """
     return get_records(query)
 
