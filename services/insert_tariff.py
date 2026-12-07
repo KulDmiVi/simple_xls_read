@@ -1,6 +1,8 @@
-import pandas as pd
-from tkinter import filedialog
+import json
+from pathlib import Path
 
+from configs import settings
+from utils.ai_request import create_response
 from utils.db_utils import (
     insert_tariff,
     get_service_id_by_code,
@@ -9,19 +11,10 @@ from utils.db_utils import (
     get_tariff,
     update_tariff
 )
+from utils.file_reader import extract_text
 from utils.logging_utils import get_logger
 
 logger = get_logger(__name__)
-
-# Прайс услуги
-EXCEL_CONFIG = {
-    'header_rows': 1,
-    'columns': {
-        'service_code': 0,  # Код услуги
-        'service_name': 1,  # Название услуги
-        'service_price': 2  # Цена
-    },
-}
 
 PROCESS_CONFIG = {
     'contract_number': '.Платные_2026',
@@ -29,54 +22,35 @@ PROCESS_CONFIG = {
     'contract_resolution': '2026',
     'unit_code': '28',
     'tariff_type': 2,  # action_as_count
-    'beg_date': '2026-02-01',  # дата начала нового тарифа
-    'end_date': '2026-01-31'   # дата закрытия тарифа
+    'beg_date': '2026-12-01',  # дата начала нового тарифа
+    'end_date': '2026-11-30'   # дата закрытия тарифа
 }
 
-
-def select_and_read_excel_file() -> pd.DataFrame:
+def read_data():
+    """Читает услуги из файла и возвращает список словарей code/name/price.
     """
-    Открывает диалоговое окно для выбора Excel-файла и считывает его.
-
-    Returns:
-        DataFrame с данными из выбранного файла (на основе EXCEL_CONFIG).
-
-    Raises:
-        FileNotFoundError: если файл не выбран или не найден.
-        pd.errors.EmptyDataError: если файл пуст.
-        Exception: для прочих ошибок чтения.
-    """
-    filepath = filedialog.askopenfilename(
-        filetypes=[("Excel files", "*.xlsx *.xls")]
+    path = Path(settings.DATA_CONFIG['service_file_path'])
+    logger.info("Чтение услуг из файла: %s", path)
+    prompt = (
+        "Верни ВСЕ строки таблицы в виде JSON-массива объектов вида "
+        '[{"code":"...","name":"...", "price": "..."}]. Только JSON, без markdown и комментариев.'
     )
-
-    if not filepath:
-        logger.error("Файл не выбран через диалоговое окно.")
-        raise FileNotFoundError("Файл не выбран.")
-
-    logger.info(f"Выбран файл для обработки: {filepath}")
+    file_text = extract_text(path)
+    response = create_response(f"{prompt}\n\nДанные файла:\n{file_text}")
 
     try:
-        df = pd.read_excel(
-            filepath,
-            header=EXCEL_CONFIG['header_rows'],
-            index_col=None
-        )
-
-        if df.empty:
-            logger.error(f"Файл {filepath} прочитан, но оказался пустым.")
-            raise pd.errors.EmptyDataError(f"Файл {filepath} пуст.")
-
-        logger.info(f"Файл успешно прочитан. Количество строк: {len(df)}")
-        return df
-
-    except pd.errors.EmptyDataError as e:
-        logger.exception("Файл пуст")
+        data = json.loads(response)
+    except json.JSONDecodeError:
+        logger.exception("AI вернул ответ, который не удалось разобрать как JSON")
         raise
 
-    except Exception as e:
-        logger.exception(f"Ошибка при чтении файла {filepath}")
-        raise Exception(f"Ошибка при чтении файла {filepath}: {e}")
+    if isinstance(data, dict):
+        data = next(
+            (value for value in data.values() if isinstance(value, list)),
+            [],
+        )
+    logger.info("Получено услуг из файла: %d", len(data))
+    return data
 
 
 def get_contract_unit_ids(
@@ -100,67 +74,45 @@ def get_contract_unit_ids(
     Raises:
         ValueError: если ID не найдены.
     """
-    logger.info(f"Поиск ID договора по номеру: {contract_number}")
+    logger.info("Поиск ID договора по номеру: %s", contract_number)
     contract_ids = get_contract_id_by_number(contract_number, contract_grouping, contract_resolution)
 
     if not contract_ids:
-        logger.error(f"Договор с номером {contract_number} не найден в БД.")
+        logger.error("Договор с номером %s не найден в БД.", contract_number)
         raise ValueError(f"Договор с номером {contract_number} не найден.")
 
-    logger.info(f"Найден ID договора: {contract_ids[0][0]}")
+    logger.info("Найден ID договора: %s", contract_ids[0][0])
 
-    logger.info(f"Поиск ID единицы измерения по коду: {unit_code}")
+    logger.info("Поиск ID единицы измерения по коду: %s", unit_code)
     unit_ids = get_unit_id_by_code(unit_code)
 
     if not unit_ids:
-        logger.error(f"Единица измерения с кодом {unit_code} не найдена в БД.")
+        logger.error("Единица измерения с кодом %s не найдена в БД.", unit_code)
         raise ValueError(f"Единица измерения с кодом {unit_code} не найдена.")
 
-    logger.info(f"Найден ID единицы измерения: {unit_ids[0][0]}")
+    logger.info("Найден ID единицы измерения: %s", unit_ids[0][0])
     return contract_ids[0][0], unit_ids[0][0]
 
 
-def parse_service_row(row: pd.Series) -> dict:
+def normalize_row(item) -> dict:
     """
-    Извлекает данные услуги из строки DataFrame.
+    Извлекает данные услуги из записи.
 
     Args:
-        row: строка DataFrame с данными услуги.
+        item: словарь с данными услуги (code, name, price).
 
     Returns:
         Словарь с полями: code, name, price.
     """
-
-    code_idx = EXCEL_CONFIG['columns']['service_code']
-    name_idx = EXCEL_CONFIG['columns']['service_name']
-    price_idx = EXCEL_CONFIG['columns']['service_price']
-
-    code = str(row.iloc[code_idx]).strip()
-
+    item['code'] = str("".join(str(item['code']).split()))
     try:
-        code = str(int(float(row.iloc[code_idx])))
-    except (ValueError, TypeError):
-        code = str(row.iloc[code_idx])
-    code = code.strip()
-    # Замена латинской 'A' на русскую
-    if code.startswith("A"):
-        code = "А" + code[1:]
-        logger.debug(f"Заменён код услуги: {code}")
-    if code.startswith("A"):
-        code = "А" + code[1:]
-        logger.debug(f"Заменён код услуги: {code}")
+        item['price'] = float(str("".join(str(item['price']).split('='))))
 
-    name = " ".join(str(row.iloc[name_idx]).split()) if pd.notna(row.iloc[name_idx]) else ""
-    price = row.iloc[price_idx] if pd.notna(row.iloc[price_idx]) else 0.0
-    if isinstance(price, str):
-        price = price.rstrip('=')
-    service_data = {
-        'code': str(code),
-        'name': name,
-        'price': float(price)
-    }
-    logger.debug(f"Извлечены данные услуги: {service_data}")
-    return service_data
+    except ValueError:
+        logger.warning("Не удалось извлечь цену из строки: %s", item['price'])
+        item['price'] = None
+    logger.debug("Извлечены данные услуги: %s", item)
+    return item
 
 
 def validate_service_ids(service_ids: list, service_code: str) -> bool:
@@ -175,13 +127,13 @@ def validate_service_ids(service_ids: list, service_code: str) -> bool:
         True, если ID корректны (ровно один найден).
     """
     if len(service_ids) > 1:
-        logger.warning(f"Найдено более одной услуги с кодом {service_code}: {len(service_ids)} записей. Пропускаем.")
+        logger.warning("Найдено более одной услуги с кодом %s: %d записей. Пропускаем.", service_code, len(service_ids))
         return False
     if len(service_ids) == 0:
-        logger.warning(f"Не найдено ни одной услуги с кодом {service_code}. Пропускаем.")
+        logger.warning("Не найдено ни одной услуги с кодом %s. Пропускаем.", service_code)
         return False
 
-    logger.debug(f"Для кода {service_code} найден ровно один ID: {service_ids[0][0]}")
+    logger.debug("Для кода %s найден ровно один ID: %s", service_code, service_ids[0][0])
     return True
 
 
@@ -215,17 +167,11 @@ def insert_tariff_record(
     try:
         insert_tariff(tariff_data)
         logger.info(
-            f"Тариф успешно добавлен: "
-            f"договор = {contract_id}, "
-            f"услуга = {service_id}, "
-            f"цена={price}, "
-            f"дата_начала={beg_date}"
+            "Тариф успешно добавлен: договор = %s, услуга = %s, цена = %s, дата_начала = %s",
+            contract_id, service_id, price, beg_date
         )
-    except Exception as e:
-        logger.error(
-            f"Ошибка при вставке тарифа для услуги {service_id}: {e}. "
-            f"Данные: {tariff_data}"
-        )
+    except Exception:
+        logger.exception("Ошибка при вставке тарифа для услуги %s. Данные: %s", service_id, tariff_data)
         raise
 
 
@@ -242,10 +188,9 @@ def get_current_tariff_by_service(service_id, contract_id):
 def util_tariff_insert():
     """Основной процесс: считывает Excel, извлекает данные и вставляет тарифы в БД."""
 
-    logger.info("Запуск процесса импорта тарифов из Excel")
-    price_idx = EXCEL_CONFIG['columns']['service_price']
+    logger.info("Запуск процесса импорта тарифов ")
     try:
-        xls_df = select_and_read_excel_file()
+        tariffs = read_data()
         contract_id, unit_id = get_contract_unit_ids(
             PROCESS_CONFIG['contract_number'],
             PROCESS_CONFIG['contract_grouping'],
@@ -255,23 +200,21 @@ def util_tariff_insert():
         processed_count = 0
         skipped_count = 0
 
-        for index, row in xls_df.iterrows():
-            if not pd.notna(row.iloc[price_idx]):
+        for item in tariffs:
+            service = normalize_row(item)
+
+            if service['price'] is None:
                 skipped_count += 1
-                logger.debug(f"Строка {index}: пропущена из-за отсутствия цены")
+                logger.debug("Строка %s: пропущена из-за отсутствия цены", service['code'])
                 continue
 
-            service = parse_service_row(row)
             service_ids = get_service_id_by_code(service['code'])
-
             if not validate_service_ids(service_ids, service['code']):
                 skipped_count += 1
                 continue
+
             service_id = service_ids[0][0]
             tariff_ids = get_current_tariff_by_service(service_id, contract_id)
-            if len(tariff_ids) == 1:
-                logger.info(f"Закрываем текущий тариф {tariff_ids[0][0]}")
-                update_tariff(tariff_ids[0][0], PROCESS_CONFIG['end_date'])
 
             try:
                 insert_tariff_record(
@@ -282,22 +225,27 @@ def util_tariff_insert():
                     tariff_type=PROCESS_CONFIG['tariff_type'],
                     beg_date=PROCESS_CONFIG['beg_date']
                 )
-                processed_count += 1
-            except Exception as e:
+            except Exception:
                 skipped_count += 1
-                logger.error(
-                    f"Строка {index}: ошибка при вставке тарифа для услуги {service['code']}: {e}"
+                logger.exception(
+                    "Строка %s: ошибка при вставке тарифа для услуги %s",
+                    item, service['code']
                 )
+                continue
+
+            if tariff_ids:
+                logger.info("Закрываем текущий тариф %s", tariff_ids[0][0])
+                update_tariff(tariff_ids[0][0], PROCESS_CONFIG['end_date'])
+
+            processed_count += 1
 
         logger.info(
-            f"Обработка завершена. "
-            f"Обработано: {processed_count}, "
-            f"пропущено: {skipped_count}, "
-            f"всего строк: {len(xls_df)}"
+            "Обработка завершена. Обработано: %d, пропущено: %d, всего строк: %d",
+            processed_count, skipped_count, len(tariffs)
         )
 
-    except Exception as e:
-        logger.critical(f"Критическая ошибка при выполнении импорта: {e}")
+    except Exception:
+        logger.exception("Критическая ошибка при выполнении импорта")
         raise
     finally:
         logger.info("Завершение процесса импорта тарифов.")
